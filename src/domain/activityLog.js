@@ -1,25 +1,11 @@
-const mongoose = require("mongoose");
-
-const ActivityLogSchema = new mongoose.Schema({
-
-  userId: {
-    type: String,
-    required: true
-  },
-
-  action: {
-    type: String,
-    required: true
-  },
-
-  timestamp: {
-    type: Date,
-    default: Date.now
+class ActivityLog {
+  constructor({ userId, action = {}, timestamp = new Date() }) {
+    if (!userId) throw new Error('userId is required');
+    if (!action) throw new Error('action is required');
+    this.userId = userId;
+    this.action = action;
+    this.timestamp = timestamp;
   }
+}
 
-});
-
-ActivityLogSchema.index({ userId: 1 });
-ActivityLogSchema.index({ timestamp: -1 });
-
-module.exports = mongoose.model("ActivityLog", ActivityLogSchema);
+module.exports = ActivityLog;

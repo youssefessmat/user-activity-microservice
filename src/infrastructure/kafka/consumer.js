@@ -1,40 +1,28 @@
-const { Kafka } = require("kafkajs");
-const ActivityLog = require("../../domain/activityLog");
+const { Kafka } = require('kafkajs');
+const { ActivityLogModel } = require('../database/mongo');
 
 const kafka = new Kafka({
-  clientId: "activity-consumer",
-  brokers: ["localhost:9092"]
+  clientId: 'user-activity-consumer',
+  brokers: [process.env.KAFKA_BROKER],
 });
 
-const consumer = kafka.consumer({
-  groupId: "activity-group"
-});
+const consumer = kafka.consumer({ groupId: process.env.KAFKA_GROUP_ID });
 
-const runConsumer = async () => {
-
+const connectConsumer = async () => {
   await consumer.connect();
+  await consumer.subscribe({ topic: process.env.KAFKA_TOPIC, fromBeginning: true });
 
-  await consumer.subscribe({
-    topic: "user-activity",
-    fromBeginning: true
-  });
+  console.log('Kafka consumer connected');
 
   await consumer.run({
-
     eachMessage: async ({ message }) => {
+      const log = JSON.parse(message.value.toString());
+      console.log('Received log:', log);
 
-      const activity = JSON.parse(message.value.toString());
-
-      console.log("Received event:", activity);
-
-      await ActivityLog.create(activity);
-
-      console.log("Saved to MongoDB");
-
-    }
-
+      await ActivityLogModel.create(log);
+      console.log('Saved to MongoDB');
+    },
   });
-
 };
 
-module.exports = runConsumer;
+module.exports = { connectConsumer };

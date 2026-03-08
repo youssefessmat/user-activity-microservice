@@ -17,6 +17,8 @@
     "express": "^5.2.1",
     "kafkajs": "^2.2.4",
     "mongoose": "^9.2.4"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
   }
-
 }

@@ -1,44 +1,21 @@
-const ActivityLog = require("../domain/activityLog");
-const { logActivity } = require("../application/activityService");
+const { logActivity, getLogs } = require('../application/activityService');
 
-exports.createLog = async (req, res) => {
-
-  const { userId, action } = req.body;
-
+const createLog = async (req, res) => {
   try {
-
-    await logActivity(userId, action);
-
-    res.status(200).json({
-      message: "Activity sent to Kafka"
-    });
-
-  } catch (error) {
-
-    res.status(500).json({
-      error: error.message
-    });
-
+    const log = await logActivity(req.body);
+    res.status(202).json({ message: 'Log queued successfully', log });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
   }
-
 };
 
-
-exports.getLogs = async (req, res) => {
-
-  const { page = 1, limit = 10, userId } = req.query;
-
-  const filter = {};
-
-  if (userId) {
-    filter.userId = userId;
+const fetchLogs = async (req, res) => {
+  try {
+    const result = await getLogs(req.query);
+    res.status(200).json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
-
-  const logs = await ActivityLog.find(filter)
-    .skip((page - 1) * limit)
-    .limit(Number(limit))
-    .sort({ timestamp: -1 });
-
-  res.json(logs);
-
 };
+
+module.exports = { createLog, fetchLogs };

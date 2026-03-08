@@ -1,18 +1,20 @@
-const mongoose = require("mongoose");
+const mongoose = require('mongoose');
 
-const connectDB = async () => {
-  try {
-
-    await mongoose.connect("mongodb://localhost:27017/activitylogs");
-
-    console.log("MongoDB Connected");
-
-  } catch (error) {
-
-    console.error("MongoDB connection failed:", error);
-    process.exit(1);
-
-  }
+const connect = async () => {
+  await mongoose.connect(process.env.MONGO_URI);
+  console.log('✅ MongoDB connected');
 };
 
-module.exports = connectDB;
+const ActivityLogSchema = new mongoose.Schema({
+  userId:    { type: String, required: true },
+  action:    { type: String, required: true },
+  timestamp: { type: Date, default: Date.now },
+});
+
+// Indexes for fast filtering & pagination
+ActivityLogSchema.index({ userId: 1, timestamp: -1 });
+ActivityLogSchema.index({ action: 1 });
+
+const ActivityLogModel = mongoose.model('ActivityLog', ActivityLogSchema);
+
+module.exports = { connect, ActivityLogModel };

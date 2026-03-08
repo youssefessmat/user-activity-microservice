@@ -1,25 +1,37 @@
-const express = require("express");
-const cors = require("cors");
-
-const connectDB = require("./infrastructure/database/mongo");
-const runConsumer = require("./infrastructure/kafka/consumer");
-
-const { createLog, getLogs } = require("./api/logController");
+require('dotenv').config();
+const express = require('express');
+const { connect } = require('./infrastructure/database/mongo');
+const { connectProducer } = require('./infrastructure/kafka/producer');
+const { connectConsumer } = require('./infrastructure/kafka/consumer');
+const logsRouter = require('./api/routes/logs.routes');
 
 const app = express();
-
-app.use(cors());
 app.use(express.json());
+app.use('/api/logs', logsRouter);
 
-connectDB();
-runConsumer();
+const start = async () => {
+  await connect();
 
-app.post("/activity", createLog);
+  let retries = 10;
+  while (retries) {
+    try {
+      await connectProducer();
+      await connectConsumer();
+      break;
+    } catch (err) {
+      retries--;
+      console.log(`Kafka not ready, retrying... (${retries} left)`);
+      if (retries === 0) throw err;
+      await new Promise(res => setTimeout(res, 5000));
+    }
+  }
 
-app.get("/logs", getLogs);
+  app.listen(process.env.PORT, () => {
+    console.log(`Server running on port ${process.env.PORT}`);
+  });
+};
 
-const PORT = 3000;
-
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+start().catch(err => {
+  console.error('Fatal error:', err.message);
+  process.exit(1);
 });

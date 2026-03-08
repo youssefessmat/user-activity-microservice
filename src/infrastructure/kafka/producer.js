@@ -1,28 +1,39 @@
-const { Kafka } = require("kafkajs");
+const { Kafka } = require('kafkajs');
 
-const kafka = new Kafka({
-  clientId: "activity-producer",
-  brokers: ["localhost:9092"]
+const kafka = new Kafka({ 
+  clientId: 'user-activity-producer', 
+  brokers: [process.env.KAFKA_BROKER],
+  retry: {
+    initialRetryTime: 3000,
+    retries: 10
+  }
 });
 
 const producer = kafka.producer();
+const admin = kafka.admin();
 
-const sendActivityLog = async (activity) => {
+const connectProducer = async () => {
+  await admin.connect();
+  await admin.createTopics({
+    waitForLeaders: true,
+    topics: [{ 
+      topic: process.env.KAFKA_TOPIC, 
+      numPartitions: 1, 
+      replicationFactor: 1 
+    }]
+  });
+  await admin.disconnect();
+  console.log('Kafka topic ready');
 
   await producer.connect();
-
-  await producer.send({
-    topic: "user-activity",
-    messages: [
-      {
-        value: JSON.stringify(activity)
-      }
-    ]
-  });
-
-  console.log("Event sent to Kafka:", activity);
-
-  await producer.disconnect();
+  console.log('Kafka producer connected');
 };
 
-module.exports = sendActivityLog;
+const sendLog = async (logData) => {
+  await producer.send({ 
+    topic: process.env.KAFKA_TOPIC, 
+    messages: [{ value: JSON.stringify(logData) }] 
+  });
+};
+
+module.exports = { connectProducer, sendLog };

@@ -3,7 +3,6 @@ const { ActivityLogModel } = require('../infrastructure/database/mongo');
 const ActivityLog = require('../domain/activityLog');
 
 const logActivity = async (data) => {
-  // Validate via domain entity
   const log = new ActivityLog(data);
   await sendLog(log);
   return log;

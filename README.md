@@ -105,8 +105,5 @@ Instead of saving directly to MongoDB when a request comes in, I publish the eve
 **Why DDD?**  
 I split the code into domain, application, infrastructure, and API layers. The domain layer holds the core `ActivityLog` entity with its validation. The application layer handles use cases. The infrastructure layer deals with MongoDB and Kafka. This makes it easy to swap out any part without touching the rest.
 
-**Why 202 instead of 201?**  
-The log isn't saved yet when the API responds — it's just queued in Kafka. So `202 Accepted` is more accurate than `201 Created`.
-
 **Why Kubernetes on GKE?**  
 Running everything in Kubernetes means if any pod crashes it automatically restarts. Scaling is just one command. All services talk to each other using internal DNS hostnames like `mongo` and `kafka` which never change.
